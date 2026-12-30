@@ -1,0 +1,208 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe Creator or Video Editor profile without private PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "displayName": { "type": "string" },
+        "handle": { "type": "string" },
+        "role": { "type": "string", "enum": ["CREATOR", "EDITOR", "BOTH"] },
+        "bio": { "type": "string" },
+        "niche": { "type": "string" },
+        "avatarPreset": { "type": "string" },
+        "startingRateInr": { "type": "integer" },
+        "deliveryHours": { "type": "integer" },
+        "followersCount": { "type": "integer" },
+        "followingCount": { "type": "integer" },
+        "contactVerified": { "type": "boolean" },
+        "redTickPro": { "type": "boolean" },
+        "showEmailPublic": { "type": "boolean" },
+        "showPhonePublic": { "type": "boolean" },
+        "showLocationPublic": { "type": "boolean" },
+        "publicEmail": { "type": "string" },
+        "publicPhone": { "type": "string" },
+        "publicLocation": { "type": "string" },
+        "packages": { "type": "array", "description": "Max 6 service rate cards." },
+        "completedOrders": { "type": "integer" },
+        "ratingTenths": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["uid", "displayName", "handle", "role", "followersCount", "followingCount", "contactVerified", "redTickPro", "createdAt", "updatedAt"]
+    },
+    "PrivateContactInfo": {
+      "title": "PrivateContactInfo",
+      "description": "Owner-only PII and Escrow Wallet balances.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "exactLocation": { "type": "string" },
+        "upiId": { "type": "string" },
+        "walletBalanceInr": { "type": "integer" },
+        "escrowLockedInr": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "walletBalanceInr", "escrowLockedInr", "createdAt", "updatedAt"]
+    },
+    "FollowEdge": {
+      "title": "FollowEdge",
+      "description": "Directional follow record linking follower and target user.",
+      "type": "object",
+      "properties": {
+        "followerUid": { "type": "string" },
+        "targetUid": { "type": "string" },
+        "targetName": { "type": "string" },
+        "targetHandle": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["followerUid", "targetUid", "createdAt"]
+    },
+    "ReelPost": {
+      "title": "ReelPost",
+      "description": "Vertical editing demo reel or creator hiring request in the marketplace feed.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorHandle": { "type": "string" },
+        "authorRole": { "type": "string", "enum": ["CREATOR", "EDITOR", "BOTH"] },
+        "authorRedTick": { "type": "boolean" },
+        "postType": { "type": "string", "enum": ["REEL_DEMO", "HIRING_REQUEST"] },
+        "title": { "type": "string" },
+        "caption": { "type": "string" },
+        "niche": { "type": "string" },
+        "budgetInr": { "type": "integer" },
+        "deliveryHours": { "type": "integer" },
+        "thumbnailPreset": { "type": "string" },
+        "mediaLabel": { "type": "string" },
+        "likesCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["authorId", "authorName", "authorHandle", "authorRole", "authorRedTick", "postType", "title", "niche", "budgetInr", "deliveryHours", "likesCount", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "1-on-1 chat workspace between a Creator and an Editor.",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array" },
+        "initiatorId": { "type": "string" },
+        "initiatorName": { "type": "string" },
+        "initiatorHandle": { "type": "string" },
+        "initiatorRedTick": { "type": "boolean" },
+        "peerId": { "type": "string" },
+        "peerName": { "type": "string" },
+        "peerHandle": { "type": "string" },
+        "peerRedTick": { "type": "boolean" },
+        "lastMessageText": { "type": "string" },
+        "lastSenderId": { "type": "string" },
+        "typingUserId": { "type": "string" },
+        "unreadCountInitiator": { "type": "integer" },
+        "unreadCountPeer": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["memberUids", "initiatorId", "initiatorName", "peerId", "peerName", "lastMessageText", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Direct message supporting text, reel demos, photo references, stickers, watermarked previews, and order cards.",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array" },
+        "senderId": { "type": "string" },
+        "messageType": { "type": "string", "enum": ["TEXT", "REEL_DEMO", "IMAGE_REF", "STICKER", "ORDER_CARD"] },
+        "text": { "type": "string" },
+        "stickerId": { "type": "string" },
+        "mediaPreset": { "type": "string" },
+        "watermarked": { "type": "boolean" },
+        "orderId": { "type": "string" },
+        "readByPeer": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["memberUids", "senderId", "messageType", "text", "watermarked", "readByPeer", "createdAt"]
+    },
+    "EscrowOrder": {
+      "title": "EscrowOrder",
+      "description": "In-chat escrow collaboration order with 8% platform commission and terminal COMPLETED lock.",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array" },
+        "creatorUid": { "type": "string" },
+        "creatorName": { "type": "string" },
+        "editorUid": { "type": "string" },
+        "editorName": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "packageTitle": { "type": "string" },
+        "amountInr": { "type": "integer" },
+        "platformFeeInr": { "type": "integer" },
+        "editorPayoutInr": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "IN_PROGRESS", "REVISION_REQUESTED", "COMPLETED"] },
+        "revisionNote": { "type": "string" },
+        "escrowFunded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["memberUids", "creatorUid", "creatorName", "editorUid", "editorName", "conversationId", "packageTitle", "amountInr", "platformFeeInr", "editorPayoutInr", "status", "escrowFunded", "createdAt", "updatedAt"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable owner-scoped wallet & escrow ledger entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "txType": { "type": "string", "enum": ["DEPOSIT", "ESCROW_LOCK", "PAYOUT_RELEASE", "WITHDRAWAL"] },
+        "title": { "type": "string" },
+        "amountInr": { "type": "integer" },
+        "platformFeeInr": { "type": "integer" },
+        "method": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "txType", "title", "amountInr", "platformFeeInr", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public-safe Creator and Editor discovery profiles."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/PrivateContactInfo" },
+      "description": "Strictly owner-only contact PII and Escrow wallet balances."
+    },
+    "/users/{userId}/following/{targetUid}": {
+      "schema": { "$ref": "#/entities/FollowEdge" },
+      "description": "Accounts followed by userId."
+    },
+    "/users/{userId}/followers/{followerUid}": {
+      "schema": { "$ref": "#/entities/FollowEdge" },
+      "description": "Followers of userId."
+    },
+    "/users/{userId}/walletTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Owner-only wallet ledger entries."
+    },
+    "/reels/{reelId}": {
+      "schema": { "$ref": "#/entities/ReelPost" },
+      "description": "Trending editing demo reels and hiring requests."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Direct messaging workspaces scoped to 2 members."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time messages with denormalized memberUids."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/EscrowOrder" },
+      "description": "Safe escrow order cards scoped to creator and editor."
+    }
+  }
+}

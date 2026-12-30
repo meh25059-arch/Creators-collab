@@ -1,0 +1,6 @@
+{
+  "name": "CoCreate",
+  "description": "Minimalist monochrome social marketplace connecting Content Creators and Video Editors with reel portfolios, before/after sliders, real-time chat, escrow orders, and automated Red Tick verification.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

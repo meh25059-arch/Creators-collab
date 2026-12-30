@@ -1,0 +1,375 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidRole(role) {
+      return role in ['CREATOR', 'EDITOR', 'BOTH'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+        data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 32 &&
+        isValidRole(data.role) &&
+        isValidOptString(data, 'bio', 240) &&
+        isValidOptString(data, 'niche', 60) &&
+        isValidOptString(data, 'avatarPreset', 30) &&
+        (!('startingRateInr' in data) || (data.startingRateInr is int && data.startingRateInr >= 0 && data.startingRateInr <= 500000)) &&
+        (!('deliveryHours' in data) || (data.deliveryHours is int && data.deliveryHours >= 1 && data.deliveryHours <= 720)) &&
+        data.followersCount is int && data.followersCount >= 0 && data.followersCount <= 10000000 &&
+        data.followingCount is int && data.followingCount >= 0 && data.followingCount <= 1000000 &&
+        data.contactVerified is bool &&
+        data.redTickPro is bool &&
+        (!('showEmailPublic' in data) || data.showEmailPublic is bool) &&
+        (!('showPhonePublic' in data) || data.showPhonePublic is bool) &&
+        (!('showLocationPublic' in data) || data.showLocationPublic is bool) &&
+        isValidOptString(data, 'publicEmail', 120) &&
+        isValidOptString(data, 'publicPhone', 24) &&
+        isValidOptString(data, 'publicLocation', 120) &&
+        (!('packages' in data) || (data.packages is list && data.packages.size() <= 6 && (data.packages.size() == 0 || data.packages[0] is map))) &&
+        (!('completedOrders' in data) || (data.completedOrders is int && data.completedOrders >= 0 && data.completedOrders <= 1000000)) &&
+        (!('ratingTenths' in data) || (data.ratingTenths is int && data.ratingTenths >= 0 && data.ratingTenths <= 50)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPrivateContactInfo(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        isValidOptString(data, 'email', 120) &&
+        isValidOptString(data, 'phone', 24) &&
+        isValidOptString(data, 'exactLocation', 120) &&
+        isValidOptString(data, 'upiId', 80) &&
+        data.walletBalanceInr is int && data.walletBalanceInr >= 0 && data.walletBalanceInr <= 50000000 &&
+        data.escrowLockedInr is int && data.escrowLockedInr >= 0 && data.escrowLockedInr <= 50000000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFollowEdge(data) {
+      return data.followerUid is string && data.followerUid.size() >= 1 && data.followerUid.size() <= 128 &&
+        data.targetUid is string && data.targetUid.size() >= 1 && data.targetUid.size() <= 128 &&
+        isValidOptString(data, 'targetName', 60) &&
+        isValidOptString(data, 'targetHandle', 32) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidReelPost(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+        data.authorHandle is string && data.authorHandle.size() >= 2 && data.authorHandle.size() <= 32 &&
+        isValidRole(data.authorRole) &&
+        data.authorRedTick is bool &&
+        data.postType in ['REEL_DEMO', 'HIRING_REQUEST'] &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+        isValidOptString(data, 'caption', 300) &&
+        data.niche is string && data.niche.size() >= 2 && data.niche.size() <= 60 &&
+        data.budgetInr is int && data.budgetInr >= 0 && data.budgetInr <= 500000 &&
+        data.deliveryHours is int && data.deliveryHours >= 1 && data.deliveryHours <= 720 &&
+        isValidOptString(data, 'thumbnailPreset', 30) &&
+        isValidOptString(data, 'mediaLabel', 120) &&
+        data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 10000000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidConversation(data) {
+      return data.memberUids is list && data.memberUids.size() == 2 &&
+        data.memberUids[0] is string && data.memberUids[1] is string &&
+        data.initiatorId is string && data.initiatorId.size() >= 1 && data.initiatorId.size() <= 128 &&
+        data.initiatorName is string && data.initiatorName.size() >= 1 && data.initiatorName.size() <= 60 &&
+        isValidOptString(data, 'initiatorHandle', 32) &&
+        (!('initiatorRedTick' in data) || data.initiatorRedTick is bool) &&
+        data.peerId is string && data.peerId.size() >= 1 && data.peerId.size() <= 128 &&
+        data.peerName is string && data.peerName.size() >= 1 && data.peerName.size() <= 60 &&
+        isValidOptString(data, 'peerHandle', 32) &&
+        (!('peerRedTick' in data) || data.peerRedTick is bool) &&
+        data.lastMessageText is string && data.lastMessageText.size() <= 300 &&
+        isValidOptString(data, 'lastSenderId', 128) &&
+        isValidOptString(data, 'typingUserId', 128) &&
+        (!('unreadCountInitiator' in data) || (data.unreadCountInitiator is int && data.unreadCountInitiator >= 0)) &&
+        (!('unreadCountPeer' in data) || (data.unreadCountPeer is int && data.unreadCountPeer >= 0)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data) {
+      return data.memberUids is list && data.memberUids.size() == 2 &&
+        data.memberUids[0] is string && data.memberUids[1] is string &&
+        data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+        data.messageType in ['TEXT', 'REEL_DEMO', 'IMAGE_REF', 'STICKER', 'ORDER_CARD'] &&
+        data.text is string && data.text.size() <= 600 &&
+        isValidOptString(data, 'stickerId', 40) &&
+        isValidOptString(data, 'mediaPreset', 40) &&
+        data.watermarked is bool &&
+        isValidOptString(data, 'orderId', 128) &&
+        data.readByPeer is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidEscrowOrder(data) {
+      return data.memberUids is list && data.memberUids.size() == 2 &&
+        data.memberUids[0] is string && data.memberUids[1] is string &&
+        data.creatorUid is string && data.creatorUid.size() >= 1 && data.creatorUid.size() <= 128 &&
+        data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60 &&
+        data.editorUid is string && data.editorUid.size() >= 1 && data.editorUid.size() <= 128 &&
+        data.editorName is string && data.editorName.size() >= 1 && data.editorName.size() <= 60 &&
+        data.conversationId is string && data.conversationId.size() >= 1 && data.conversationId.size() <= 128 &&
+        data.packageTitle is string && data.packageTitle.size() >= 2 && data.packageTitle.size() <= 120 &&
+        data.amountInr is int && data.amountInr >= 50 && data.amountInr <= 500000 &&
+        data.platformFeeInr is int && data.platformFeeInr >= 0 && data.platformFeeInr <= data.amountInr &&
+        data.editorPayoutInr is int && data.editorPayoutInr >= 0 &&
+        data.editorPayoutInr + data.platformFeeInr == data.amountInr &&
+        data.status in ['PENDING', 'IN_PROGRESS', 'REVISION_REQUESTED', 'COMPLETED'] &&
+        isValidOptString(data, 'revisionNote', 240) &&
+        data.escrowFunded is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWalletTransaction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.txType in ['DEPOSIT', 'ESCROW_LOCK', 'PAYOUT_RELEASE', 'WITHDRAWAL'] &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.amountInr is int && data.amountInr > 0 && data.amountInr <= 50000000 &&
+        data.platformFeeInr is int && data.platformFeeInr >= 0 && data.platformFeeInr <= data.amountInr &&
+        isValidOptString(data, 'method', 40) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // 1. Public-safe User Profiles (NO private PII stored on this document)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().followersCount == 0 &&
+        incoming().followingCount == 0 &&
+        incoming().keys().hasAll(['uid', 'displayName', 'handle', 'role', 'followersCount', 'followingCount', 'contactVerified', 'redTickPro', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt && (
+          // Action 1: Owner updates own profile, privacy toggles, packages, or Pro Fast-Track
+          (isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'handle', 'role', 'bio', 'niche', 'avatarPreset',
+              'startingRateInr', 'deliveryHours', 'followingCount', 'contactVerified',
+              'redTickPro', 'showEmailPublic', 'showPhonePublic', 'showLocationPublic',
+              'publicEmail', 'publicPhone', 'publicLocation', 'packages', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Authenticated user atomically increments/decrements followersCount by 1
+          (request.auth.uid != userId &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['followersCount', 'updatedAt']) &&
+            ((incoming().followersCount == existing().followersCount + 1) ||
+             (existing().followersCount > 0 && incoming().followersCount == existing().followersCount - 1))
+          )
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Strictly owner-only PII & Wallet subcollection
+      match /private/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if false;
+        allow create: if isOwner(userId) &&
+          isValidId(docId) &&
+          incoming().userId == request.auth.uid &&
+          isValidPrivateContactInfo(incoming());
+        allow update: if isOwner(userId) &&
+          isValidId(docId) &&
+          isValidPrivateContactInfo(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'email', 'phone', 'exactLocation', 'upiId',
+            'walletBalanceInr', 'escrowLockedInr', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(docId);
+      }
+
+      // Following list owned by userId
+      match /following/{targetUid} {
+        allow get: if isOwner(userId) && isValidId(targetUid);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(targetUid) &&
+          incoming().followerUid == request.auth.uid &&
+          incoming().targetUid == targetUid &&
+          isValidFollowEdge(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(targetUid);
+      }
+
+      // Followers edge owned by followerUid
+      match /followers/{followerUid} {
+        allow get: if isSignedIn() && isValidId(followerUid);
+        allow list: if isSignedIn();
+        allow create: if isSignedIn() &&
+          isValidId(followerUid) &&
+          request.auth.uid == followerUid &&
+          incoming().followerUid == request.auth.uid &&
+          incoming().targetUid == userId &&
+          isValidFollowEdge(incoming());
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(followerUid) && request.auth.uid == followerUid;
+      }
+
+      // Wallet transactions strictly owner-only
+      match /walletTransactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(txId) &&
+          incoming().userId == request.auth.uid &&
+          isValidWalletTransaction(incoming());
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // 2. Reels & Hiring Requests Discovery Feed (Public-safe marketplace posts)
+    match /reels/{reelId} {
+      allow get: if isSignedIn() && isValidId(reelId);
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+        isValidId(reelId) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().likesCount == 0 &&
+        isValidReelPost(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(reelId) &&
+        isValidReelPost(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt && (
+          // Action 1: Author updates reel details
+          (existing().authorId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'caption', 'niche', 'budgetInr', 'deliveryHours', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Authenticated user toggles like (+1 / -1)
+          (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            ((incoming().likesCount == existing().likesCount + 1) ||
+             (existing().likesCount > 0 && incoming().likesCount == existing().likesCount - 1))
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(reelId) && existing().authorId == request.auth.uid;
+    }
+
+    // 3. Direct Message Conversations (strictly 2-party isolated)
+    match /conversations/{conversationId} {
+      allow get: if isSignedIn() && isValidId(conversationId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() &&
+        isValidId(conversationId) &&
+        request.auth.uid in incoming().memberUids &&
+        incoming().initiatorId == request.auth.uid &&
+        isValidConversation(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(conversationId) &&
+        request.auth.uid in existing().memberUids &&
+        isValidConversation(incoming()) &&
+        incoming().memberUids == existing().memberUids &&
+        incoming().initiatorId == existing().initiatorId &&
+        incoming().peerId == existing().peerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'lastMessageText', 'lastSenderId', 'typingUserId',
+          'unreadCountInitiator', 'unreadCountPeer', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(messageId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() &&
+          isValidId(messageId) &&
+          incoming().senderId == request.auth.uid &&
+          request.auth.uid in incoming().memberUids &&
+          isValidChatMessage(incoming());
+
+        allow update: if isSignedIn() &&
+          isValidId(messageId) &&
+          request.auth.uid in existing().memberUids &&
+          isValidChatMessage(incoming()) &&
+          incoming().memberUids == existing().memberUids &&
+          incoming().senderId == existing().senderId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['readByPeer', 'watermarked']);
+
+        allow delete: if false;
+      }
+    }
+
+    // 4. Safe Business Escrow Orders (creator + editor only, terminal COMPLETED lock)
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() &&
+        isValidId(orderId) &&
+        request.auth.uid in incoming().memberUids &&
+        incoming().creatorUid == request.auth.uid &&
+        incoming().status == 'PENDING' &&
+        isValidEscrowOrder(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(orderId) &&
+        request.auth.uid in existing().memberUids &&
+        existing().status != 'COMPLETED' &&
+        isValidEscrowOrder(incoming()) &&
+        incoming().memberUids == existing().memberUids &&
+        incoming().creatorUid == existing().creatorUid &&
+        incoming().editorUid == existing().editorUid &&
+        incoming().conversationId == existing().conversationId &&
+        incoming().amountInr == existing().amountInr &&
+        incoming().platformFeeInr == existing().platformFeeInr &&
+        incoming().editorPayoutInr == existing().editorPayoutInr &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'revisionNote', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}
