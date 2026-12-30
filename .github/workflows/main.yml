@@ -17,26 +17,30 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install dependencies and build web app
-        run: |
-          npm install
-          npm run build
-
-      - name: Setup Capacitor and Android
-        run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "Creators Collab" "com.creatorscollab.app" --web-dir=dist
-          npx cap add android
-          npx cap sync
-
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Build Debug APK
+      - name: Find project, build web app & generate APK
         run: |
+          PKG_PATH=$(find . -name "package.json" -not -path "*/node_modules/*" | head -n 1)
+          APP_DIR=$(dirname "$PKG_PATH")
+          echo "Found project in: $APP_DIR"
+          cd "$APP_DIR"
+          
+          npm install
+          npm run build
+          
+          WEB_DIR="dist"
+          if [ -d "build" ]; then WEB_DIR="build"; fi
+          
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Creators Collab" "com.creatorscollab.app" --web-dir="$WEB_DIR"
+          npx cap add android
+          npx cap sync
+          
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -45,4 +49,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Creators-Collab-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
